@@ -238,7 +238,7 @@ def _rebalance_dates(index: pd.DatetimeIndex, frequency: str) -> pd.DatetimeInde
     return pd.DatetimeIndex(dates.groupby(periods).last().to_numpy())
 
 
-def absolute_trend_weights(scores: pd.DataFrame, sectors: pd.Series,
+def absolute_weights(scores: pd.DataFrame, sectors: pd.Series | None = None,
                            vol: pd.DataFrame | None = None, returns: pd.DataFrame | None = None,
                            rebalance_frequency: str = "monthly", allocation_method: str = "erc",
                            cov_lookback: int = DEFAULT_COV_LOOKBACK, min_cov_observations: int = 60,
@@ -247,6 +247,10 @@ def absolute_trend_weights(scores: pd.DataFrame, sectors: pd.Series,
                            max_gross: float | None = 3.0) -> pd.DataFrame:
     """Build a dates-by-symbol absolute-trend target-weight matrix.
     """
+
+    if sectors is None:
+        sectors = pd.Series("ALL", index = scores.columns)
+
     _validate_inputs(scores, sectors, vol, returns)
 
     if cov_lookback < 2 or min_cov_observations < 2 or min_cov_observations > cov_lookback:
@@ -304,7 +308,7 @@ if __name__ == "__main__":
     volatility = trailing_volatility(rolled_returns, vol_window = 126)
     sectors = sector_map(load_universe())
 
-    weights = absolute_trend_weights(scores = trend_scores, sectors = sectors, vol = volatility,
+    weights = absolute_weights(scores = trend_scores, sectors = sectors, vol = volatility,
                                      returns = rolled_returns, rebalance_frequency = "monthly",
                                      allocation_method = "erc", target_vol = 0.10)
 
