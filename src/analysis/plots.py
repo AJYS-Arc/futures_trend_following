@@ -188,8 +188,9 @@ def plot_cost_drag(
         fig,
         path or RESULTS_DIR / "transaction_cost_drag.png",
     )
-
-
+"""
+based on metrics csv with columns: strategy, lookback, metric
+"""
 
 def plot_parameter_robustness(
     metrics: pd.DataFrame | Path,
