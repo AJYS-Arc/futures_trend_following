@@ -203,7 +203,6 @@ def plot_parameter_robustness(
     required_columns = {
         "strategy",
         "lookback",
-        "return_type",
         metric,
     }
 
@@ -226,17 +225,13 @@ def plot_parameter_robustness(
 
     fig, ax = plt.subplots(figsize=(9, 5))
 
-    for (strategy, return_type), group in plot_data.groupby(
-        ["strategy", "return_type"]
-    ):
+    for strategy, group in plot_data.groupby("strategy"):
         group = group.sort_values("lookback")
 
         label = (
             f"{strategy.replace('_', ' ').title()} "
-            f"({return_type})"
         )
 
-        linestyle = "--" if return_type == "gross" else "-"
 
         ax.plot(
             group["lookback"],
