@@ -1,11 +1,12 @@
-"""Issue #11 — Visualization: equity curves, drawdowns, sector exposure."""
-""" Kept dependencies to metrics.py"""
+"""Issue #11 — Visualization: equity curves, drawdowns, sector exposure.
+Kept dependencies to metrics.py"""
 from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pandas as pd
 """
 Plotting functions for visualizing backtest results.  results should follow format 
 results = {
@@ -19,6 +20,18 @@ Need to update depending on the results directory structure.  This is a temporar
 """
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent.parent / "results" 
+
+
+def _save(fig, path: Path) -> Path:
+    """Save a Matplotlib figure and return the output path."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig.tight_layout()
+    fig.savefig(path, dpi=140, bbox_inches="tight")
+    plt.close(fig)
+
+    return path
 """
 Plot equity curves gross and net returns 
 """
