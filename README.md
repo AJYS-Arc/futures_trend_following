@@ -1,270 +1,298 @@
 # Futures Trend-Following Strategy Comparison
 
-> Build, backtest, and compare **sector-neutral relative trend-following** and **absolute trend-following** 
-> strategies across a diversified universe of CME futures using Databento market data.
-
-**Status:** Project planning and initial development. See the [Project Roadmap](#project-roadmap) for open work items.
-
----
+Build, backtest, and compare sector-neutral relative trend-following and absolute trend-following strategies across a diversified universe of CME futures using Databento market data.
 
 ## Project Group
+
 - **Tech Lead**: Aiden Shin
 - **Communication Lead**: Enrique Zambrano Valero
 - **Design Leads**: Bangjie Xu & Huarun Dai
 
----
-
 ## Project Objective
 
-The objective of this project is to build a reproducible Python framework that compares two systematic trend-following approaches across CME futures markets in equity indices, interest rates, currencies, energy, metals, and agriculture.
+This project compares two systematic trend-following approaches across CME futures markets:
 
-The two strategies are:
+1. **Sector-neutral relative trend-following**
+   - Rank contracts within each sector by trend strength.
+   - Go long the strongest-trending contracts.
+   - Go short the weakest-trending contracts.
+   - Keep each sector sleeve dollar-neutral.
 
-1. **Sector-neutral relative trend-following:** Within each sector, rank contracts by trend strength, go long the strongest-trending contracts, and short the weakest-trending contracts while maintaining balanced long and short exposure.
+2. **Absolute trend-following**
+   - Evaluate each contract independently.
+   - Go long contracts with positive trend scores.
+   - Go short contracts with negative trend scores.
+   - Allow directional exposure when many contracts trend in the same direction.
 
-2. **Absolute trend-following:** Within each sector, evaluate each contract independently, go long contracts with positive trend signals, and short contracts with negative trend signals. The resulting sector portfolios are then combined at the portfolio level.
-
-The primary research question is whether relative ranking within sectors or absolute trend direction produces stronger portfolio-level performance after controlling for volatility, sector concentration, turnover, drawdowns, and transaction costs.
-
----
-
-## Project Description
-
-Trend-following strategies can be implemented in different ways. A relative approach identifies the strongest and weakest trends within a peer group, while an absolute approach trades each market based on whether its own trend is positive or negative.
-
-This project compares those approaches within a common portfolio framework. Both strategies will use the same futures universe, data-processing rules, rebalance schedule, transaction-cost assumptions, volatility target, and backtesting engine. Keeping these assumptions consistent allows the analysis to focus on the difference between relative and absolute trend signals rather than differences in implementation.
-
----
+The main research question is whether relative ranking within sectors or absolute trend direction produces stronger portfolio-level performance after controlling for volatility, turnover, drawdowns, sector exposure, and transaction costs.
 
 ## Data
 
-The project will use CME futures market data available through Databento, primarily from the `GLBX.MDP3` dataset.
+This project uses CME futures data from Databento's `GLBX.MDP3` dataset.
 
-The intended futures universe will include liquid contracts across the following sectors, subject to course-license availability and data quality:
+The implemented universe includes futures across:
 
-- **Equity indices:** E-mini or Micro E-mini index futures
-- **Interest rates:** Treasury or short-term interest-rate futures
-- **Currencies:** Major FX futures
-- **Energy:** Crude oil, natural gas, or refined-product futures
-- **Metals:** Gold, silver, or copper futures
-- **Agriculture:** Grain, oilseed, or livestock futures
+- FX
+- Energy
+- Metals
+- Rates
+- Equity index futures
+- Agriculture and livestock
 
-The project is expected to use OHLCV records together with instrument-definition data for symbols, expirations, multipliers, tick sizes, and other contract metadata.
+The futures universe and sector classifications are defined in:
 
-Because individual futures contracts expire, the analysis will explicitly address contract selection and rolling. The initial implementation will prioritize a transparent continuous-return construction that avoids artificial return jumps at roll dates. The final roll rule, return treatment, and validation checks will be finalized and documented in the corresponding GitHub Issue.
+```text
+config/universe.yaml
+```
 
-The analysis will use futures returns rather than spot returns because futures performance is affected by contract expiration, rolling, carry, contango, backwardation, and changes in the term structure.
-
----
+The data pipeline downloads contract definitions, settlement prices, and open interest. It then builds open-interest-rolled continuous futures return series.
 
 ## Methodology
 
-The analysis will follow this workflow:
+The project follows this workflow:
 
-1. **Define the futures universe:** Select liquid CME futures contracts available through Databento and classify each contract by sector.
-2. **Prepare futures return data:** Load and clean the data, apply the selected roll methodology, and create aligned return series.
-3. **Calculate trend signals:** Compute the baseline trend score and selected alternative trend measures for each contract.
-4. **Construct the sector-neutral strategy:** Within each sector, rank contracts by trend score, go long the strongest contracts, and short the weakest contracts while maintaining balanced exposure.
-5. **Construct the absolute strategy:** Within each sector, go long contracts with positive trend signals and short contracts with negative trend signals.
-6. **Combine sector portfolios:** Aggregate the sector portfolios using either equal-risk contribution or equal target gross exposure, based on the final implementation decision documented in the roadmap.
-7. **Scale portfolio risk:** Scale each completed portfolio to the same ex-ante volatility target, initially proposed as 10% annualized volatility.
-8. **Backtest consistently:** Apply the same rebalance frequency, signal lag, transaction-cost assumptions, and data-availability rules to both strategies.
-9. **Compare results:** Evaluate return, volatility, Sharpe ratio, drawdown, turnover, sector exposure, and robustness across parameter choices.
+1. Define the CME futures universe and sector classifications.
+2. Download contract definitions, settlement prices, and open interest from Databento.
+3. Build open-interest-rolled continuous futures return series.
+4. Compute volatility-scaled trend scores.
+5. Construct sector-neutral relative trend-following weights.
+6. Construct absolute trend-following weights.
+7. Run both strategies through the same backtest engine.
+8. Compare performance using return, risk, drawdown, turnover, cost, and exposure metrics.
+9. Generate final tables and charts.
 
----
+## Trend Signal
 
-## Trend Score
+The baseline trend signal is:
 
-The baseline signal will be:
+```text
+Trend Score = Trailing Compounded Futures Return / Annualized Trailing Volatility
+```
 
-**Trend Score = Trailing Futures Return / Trailing Futures Volatility**
-
-Trailing return captures the direction and strength of the recent price trend. Dividing by trailing volatility normalizes the signal so that contracts with materially different risk levels can be compared on a more consistent basis.
-
-The initial analysis will consider multiple lookback windows, including approximately 60, 120, and 252 trading days. Volatility may be estimated using a rolling standard deviation or an exponentially weighted measure, with the final choice documented before the backtest results are evaluated.
-
-To reduce the risk of overfitting, the project will not select a specification solely because it produces the highest full-sample Sharpe ratio. Instead, the team will:
-
-- define a baseline specification in advance;
-- compare nearby parameter values for stability;
-- evaluate results using a time-based train/test split or walk-forward framework;
-- favor specifications that remain economically intuitive and reasonably robust across market periods.
-
-Alternative trend measures may include:
-
-- price minus moving average;
-- short-term versus long-term moving-average crossover;
-- breakout-based signals;
-- regression slope or normalized price trend;
-- composite signals that combine multiple horizons.
-
-The final analysis may compare the baseline score against one or more alternatives to determine whether the main conclusions are robust to signal definition.
-
----
+The baseline lookback is 252 trading days. The signal code also supports 60-day and 120-day lookbacks for sensitivity analysis, but the 252-day lookback is the predefined baseline.
 
 ## Portfolio Construction
 
 ### Sector-Neutral Relative Trend-Following
 
-Within each sector, contracts will be ranked by trend score. The strategy will go long the strongest-trending contracts and short the weakest-trending contracts. Long and short exposure will be balanced so that the result reflects relative trend strength rather than a broad directional sector view.
+The sector-neutral strategy ranks contracts within each sector. It goes long the strongest contracts and short the weakest contracts while keeping each sector sleeve dollar-neutral. This isolates relative trend strength within each sector.
 
 ### Absolute Trend-Following
 
-Within each sector, contracts with positive trend signals will receive long positions and contracts with negative trend signals will receive short positions. This allows some variation in sector direction while still preventing the full portfolio from being dominated by a single sector.
+The absolute strategy trades each contract based on the sign of its own trend score. Positive scores receive long positions and negative scores receive short positions. This allows the portfolio to take broader directional exposure when many markets trend in the same direction.
 
-### Common Portfolio Framework
+### Common Backtest Framework
 
-For both strategies:
+Both strategies use the same backtest framework:
 
-- sector portfolios will be combined using a common allocation rule;
-- equal-risk contribution may be estimated using a rolling covariance matrix;
-- an equal target gross-exposure approach may be used as a simpler benchmark;
-- the completed portfolio will be scaled to a common volatility target;
-- identical rebalancing and transaction-cost assumptions will be applied;
-- positions will be lagged so that signals formed using information through time `t` are not applied before time `t+1`.
+- Monthly target-weight updates
+- One-trading-day signal lag
+- Shared return panel
+- Shared transaction-cost assumptions
+- Gross and net return tracking
+- Turnover calculation
+- Missing-return handling
+- Sector exposure diagnostics
+- Volatility-scaled portfolio construction
 
-The final choices for covariance estimation, rebalance frequency, target volatility, and transaction costs will be documented in the relevant GitHub Issues before implementation is finalized.
+## Performance Metrics
 
----
+The project computes:
 
-## Performance Evaluation
+- Cumulative return
+- Annualized return
+- Annualized volatility
+- Sharpe ratio
+- Sortino ratio
+- Maximum drawdown
+- Maximum drawdown duration
+- Average turnover
+- Annualized turnover
+- Gross annualized return
+- Net annualized return
+- Transaction-cost drag
+- Total transaction costs
+- Portfolio concentration
 
-The strategies will be compared using both return-based and risk-based measures:
+## Baseline Results
 
-- **Cumulative return:** Total compounded growth over the backtest period
-- **Annualized return:** Average yearly compounded return
-- **Annualized volatility:** Annualized variability of portfolio returns
-- **Sharpe ratio:** Return earned per unit of volatility
-- **Maximum drawdown:** Largest peak-to-trough decline
-- **Turnover:** Trading activity required to maintain the strategy
-- **Sector exposure:** Portfolio allocation across sectors over time
-- **Transaction-cost impact:** Difference between gross and net performance
-- **Parameter robustness:** Stability of results across reasonable signal and lookback choices
+The latest baseline report produced the following results:
 
-The purpose is not only to identify the strategy with the highest return, but also to determine which approach delivers more stable, diversified, and risk-efficient performance.
+| Metric | Sector-Neutral | Absolute |
+|---|---:|---:|
+| Cumulative Return | -16.7% | 5.6% |
+| Annualized Return | -1.6% | 0.5% |
+| Annualized Volatility | 9.2% | 3.9% |
+| Sharpe Ratio | -0.171 | 0.122 |
+| Sortino Ratio | -0.247 | 0.164 |
+| Max Drawdown | -30.3% | -9.9% |
+| Max Drawdown Duration | 2,652 days | 1,583 days |
+| Average Turnover | 7.9% | 1.2% |
+| Annualized Turnover | 19.935 | 3.141 |
+| Transaction Cost Drag | 0.2% | 0.0% |
+| Total Transaction Costs | 2.3% | 0.4% |
+| Concentration | 0.093 | 0.114 |
 
----
-
-## Expected Outputs
-
-The completed project is expected to produce:
-
-1. A defined CME futures universe with sector classifications and contract metadata
-2. A documented Databento data-ingestion process
-3. Continuous futures return series with validated roll handling
-4. Baseline and alternative trend-signal outputs
-5. Sector-neutral strategy weights and returns
-6. Absolute trend-following strategy weights and returns
-7. A shared backtest with consistent assumptions across both strategies
-8. Performance comparison tables
-9. Equity-curve, drawdown, turnover, and sector-exposure charts
-10. A written conclusion explaining which strategy performed better, under what conditions, and with what limitations
-
----
+In this backtest, the absolute trend-following strategy outperformed the sector-neutral relative trend-following strategy. The absolute strategy produced positive cumulative performance, lower volatility, a smaller maximum drawdown, lower turnover, and a positive Sharpe ratio. The sector-neutral strategy had negative cumulative performance and a deeper drawdown.
 
 ## Repository Structure
 
-```
+```text
 futures_trend_following/
-|- data/                # Cached Databento data (git-ignored)
+|- config/
+|  |- universe.yaml
 |- src/
-|  |- data/             # Databento ingestion, roll handling, return prep
-|  |- signals/          # Trend score calculation
-|  |- strategies/       # Sector-neutral & absolute construction
-|  |- backtest/         # Backtesting engine
-|  |- analysis/         # Metrics & plotting
-|- notebooks/           # Exploratory analysis
-|- results/             # Output tables and charts
-|- tests/               # Unit tests
+|  |- data_download/
+|  |  |- download_functions.py
+|  |  |- set_client.py
+|  |- rolling_data/
+|  |  |- rolling_function.py
+|  |  |- visualize.py
+|  |- signals/
+|  |  |- trend.py
+|  |- strategies/
+|  |  |- absolute.py
+|  |  |- sector_neutral.py
+|  |- backtest/
+|  |  |- engine.py
+|  |  |- run.py
+|  |- analysis/
+|  |  |- metrics.py
+|  |  |- plots.py
+|  |  |- report.py
+|  |- universe.py
+|- results/
+|- tests/
 |- requirements.txt
 |- .env.example
 |- README.md
 ```
 
----
+## Setup
 
-## Setup & Installation
+Clone the repository:
 
-1. Clone the repository
-   ```bash
-   git clone https://github.com/AJYS-Arc/futures_trend_following.git
-   cd futures_trend_following
-   ```
-2. Create and activate a virtual environment
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate      # macOS/Linux
-   .venv\Scripts\activate         # Windows
-   ```
-3. Install dependencies
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+git clone https://github.com/AJYS-Arc/futures_trend_following.git
+cd futures_trend_following
+```
 
----
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Databento Configuration
 
-This project uses Databento's `GLBX.MDP3` dataset and requires a Databento API key.
+The full data pipeline requires a Databento API key.
 
-1. Copy the example environment file:
+Copy the example environment file:
 
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+cp .env.example .env
+```
 
-2. Add the API key to `.env`:
+Windows PowerShell:
 
-   ```text
-   DATABENTO_API_KEY=your_key_here
-   ```
+```powershell
+Copy-Item .env.example .env
+```
 
-The `.env` file is git-ignored and must not be committed.
+Add your key to `.env`:
 
----
+```text
+DATABENTO_API_KEY=your_key_here
+```
 
-## Project Roadmap
+The `.env` file is git-ignored and should not be committed.
 
-Work items are tracked as GitHub [Issues](https://github.com/AJYS-Arc/futures_trend_following/issues), in three phases:
+## How to Run
 
-**Phase 1 - Data Foundation**
-- #2 Define CME futures universe
-- #3 Set up Databento data access
-- #4 Download and prepare futures price data
-- #5 Implement contract roll methodology
+Synthetic smoke test:
 
-**Phase 2 - Signals & Strategies**
-- #6 Calculate trend scores
-- #7 Implement sector-neutral strategy
-- #8 Implement absolute trend-following strategy
+```bash
+python -m src.backtest.run --synthetic
+```
 
-**Phase 3 - Backtest, Metrics & Delivery**
-- #9 Build backtesting engine
-- #10 Calculate performance metrics
-- #11 Generate visualization
-- #12 Write final analysis
-- #13 Update README with final reproduction steps
+Full real-data pipeline:
 
----
+```bash
+python -m src.data_download.download_functions
+python -m src.rolling_data.rolling_function
+python -m src.backtest.run
+python -m src.analysis.report
+```
 
-## How to Run the Project
+## Outputs
 
-The commands below reflect the intended structure; scripts become available as their roadmap issues are completed.
+Main outputs are written to:
 
-1. Set up the environment (see Setup & Installation).
-2. Configure Databento (see Databento Configuration).
-3. Download / cache the data: `python -m src.data.download`
-4. Prepare returns (rolling + continuous series): `python -m src.data.prepare`
-5. Run the backtests (both strategies): `python -m src.backtest.run`
-6. Generate performance tables and charts: `python -m src.analysis.report`
+```text
+results/
+```
 
-Outputs are written to `results/`.
+Expected outputs:
 
----
+```text
+results/metrics.csv
+results/strategy_returns.parquet
+results/equity_curves.png
+results/drawdowns.png
+results/turnover.png
+results/transaction_cost_drag.png
+results/sector_exposure_absolute.png
+results/sector_exposure_sector-neutral.png
+```
 
-## Contributing
+## Validation
 
-1. Pick an open issue from the Project Roadmap and assign it to yourself.
-2. Create a feature branch: `git checkout -b <short-description>`.
-3. Commit your work and open a pull request against `main`.
-4. Request a review from the Tech Lead before merging.
+Run the test suite:
+
+```bash
+pytest -q
+```
+
+Current validation result:
+
+```text
+47 passed
+```
+
+Optional compile check:
+
+```bash
+python -m py_compile src/analysis/plots.py src/analysis/report.py src/data_download/download_functions.py
+```
+
+Check for whitespace issues:
+
+```bash
+git diff --check
+```
+
+## Conclusion
+
+The absolute trend-following strategy performed better than the sector-neutral relative trend-following strategy in the baseline backtest.
+
+The result suggests that allowing directional exposure based on each market's own trend was more effective than forcing relative long-short positioning within each sector for this sample and implementation.
+
+The main limitations are the use of settlement/open-interest based rolling, simplified transaction costs, and sensitivity to the chosen trend lookback, volatility target, and roll assumptions. Further work could test additional lookbacks, alternative roll rules, contract-level cost assumptions, and strategy-level out-of-sample robustness.

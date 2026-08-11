@@ -204,62 +204,31 @@ def plot_cost_drag(
 """
 based on metrics csv with columns: strategy, lookback, metric
 """
-
-def plot_parameter_robustness(
-    metrics: pd.DataFrame | Path,
-    metric: str ,
-    path: Path | None = None,
-) -> Path:
+def plot_parameter_robustness(metrics: pd.DataFrame | Path, metric: str, path: Path | None = None) -> Path:
     """Compare a performance metric across trend-score lookbacks."""
     if isinstance(metrics, Path):
         metrics = pd.read_csv(metrics)
 
-    required_columns = {
-        "strategy",
-        "lookback",
-        metric,
-    }
-
+    required_columns = {"strategy", "lookback", metric}
     missing_columns = required_columns.difference(metrics.columns)
 
     if missing_columns:
-        raise ValueError(
-            "Metrics table is missing columns: "
-            f"{sorted(missing_columns)}"
-        )
+        raise ValueError(f"Metrics table is missing columns: {sorted(missing_columns)}")
 
-    plot_data = metrics[
-        metrics["lookback"].isin([60, 120, 252])
-    ].copy()
+    plot_data = metrics[metrics["lookback"].isin([60, 120, 252])].copy()
 
     if plot_data.empty:
-        raise ValueError(
-            "No metrics found for the 60-, 120-, or 252-day lookbacks."
-        )
+        raise ValueError("No metrics found for the 60-, 120-, or 252-day lookbacks.")
 
     fig, ax = plt.subplots(figsize=(9, 5))
 
     for strategy, group in plot_data.groupby("strategy"):
         group = group.sort_values("lookback")
+        label = strategy.replace("_", " ").title()
 
-        label = (
-            f"{strategy.replace('_', ' ').title()} "
-        )
+        ax.plot(group["lookback"], group[metric], marker="o", linewidth=1.6, label=label)
 
-
-        ax.plot(
-            group["lookback"],
-            group[metric],
-            marker="o",
-            linewidth=1.6,
-            linestyle=linestyle,
-            label=label,
-        )
-
-        for lookback, value in zip(
-            group["lookback"],
-            group[metric],
-        ):
+        for lookback, value in zip(group["lookback"], group[metric]):
             if pd.notna(value):
                 ax.annotate(
                     f"{value:.2f}",
@@ -270,10 +239,7 @@ def plot_parameter_robustness(
                     fontsize=8,
                 )
 
-    ax.set_title(
-        "Trend-Score Parameter Robustness — "
-        f"{metric.replace('_', ' ').title()}"
-    )
+    ax.set_title(f"Trend-Score Parameter Robustness — {metric.replace('_', ' ').title()}")
     ax.set_xlabel("Trend-score lookback window")
     ax.set_ylabel(metric.replace("_", " ").title())
     ax.set_xticks([60, 120, 252])
@@ -281,12 +247,6 @@ def plot_parameter_robustness(
     ax.legend()
     ax.grid(alpha=0.3)
 
-    return _save(
-        fig,
-        path
-        or RESULTS_DIR
-        / f"parameter_robustness_{metric}.png",
-    )
-
+    return _save(fig, path or RESULTS_DIR / f"parameter_robustness_{metric}.png")
 
 
