@@ -64,7 +64,7 @@ def _load_synthetic_inputs(start: str, end: str,
     return returns, sectors
 
 
-def run(start: str = "2015-01-01", end: str = "2026-06-30",
+def run(start: str = "2010-06-06", end: str = "2026-06-30",
         lookback: int = 252, use_synthetic: bool = False) -> dict:
     """Run both strategies through the shared backtest engine."""
     if use_synthetic:
@@ -81,8 +81,11 @@ def run(start: str = "2015-01-01", end: str = "2026-06-30",
         target_vol = 0.10
     )
 
-    absolute = absolute_weights(scores = scores, vol = vol)
-    absolute = _monthly_weights(absolute)
+    absolute = absolute_weights(
+        scores = scores, sectors = sectors, vol = vol, returns = returns,
+        rebalance_frequency = "monthly", allocation_method = "erc",
+        target_vol = 0.10
+    )
 
     results = {
         "Sector-Neutral": backtest(sector_neutral, returns, rebalance = None),
