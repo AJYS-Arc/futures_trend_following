@@ -1,7 +1,7 @@
 """Generate the performance comparison table and charts.
 
 Run with:  python -m src.analysis.report
-(Runs the backtest first if results aren't cached.)
+Runs the backtest first.
 """
 from __future__ import annotations
 
@@ -11,7 +11,11 @@ import pandas as pd
 from src.backtest.run import run
 from src.analysis.metrics import comparison_table
 from src.analysis.plots import (
-    plot_equity_curves, plot_drawdowns, plot_sector_exposure,
+    plot_cost_drag,
+    plot_drawdowns,
+    plot_equity_curves,
+    plot_sector_exposure,
+    plot_turnover,
 )
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent.parent / "results"
@@ -30,6 +34,9 @@ def main(use_synthetic: bool = False):
 
     plot_equity_curves(results)
     plot_drawdowns(results)
+    plot_turnover(results)
+    plot_cost_drag(results)
+
     for name, res in results.items():
         plot_sector_exposure(res, sectors, name)
 
