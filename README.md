@@ -120,18 +120,20 @@ The latest baseline report produced the following results:
 
 | Metric | Sector-Neutral | Absolute |
 |---|---:|---:|
-| Cumulative Return | -16.7% | 5.6% |
-| Annualized Return | -1.6% | 0.5% |
-| Annualized Volatility | 9.2% | 3.9% |
-| Sharpe Ratio | -0.171 | 0.122 |
-| Sortino Ratio | -0.247 | 0.164 |
-| Max Drawdown | -30.3% | -9.9% |
-| Max Drawdown Duration | 2,652 days | 1,583 days |
-| Average Turnover | 7.9% | 1.2% |
-| Annualized Turnover | 19.935 | 3.141 |
-| Transaction Cost Drag | 0.2% | 0.0% |
-| Total Transaction Costs | 2.3% | 0.4% |
-| Concentration | 0.093 | 0.114 |
+| Cumulative Return | -20.3% | 63.8% |
+| Annualized Return | -1.4% | 3.1% |
+| Annualized Volatility | 8.7% | 9.5% |
+| Sharpe Ratio | -0.160 | 0.326 |
+| Sortino Ratio | -0.232 | 0.445 |
+| Max Drawdown | -40.9% | -18.3% |
+| Max Drawdown Duration | 2,894 days | 986 days |
+| Average Turnover | 8.2% | 5.4% |
+| Annualized Turnover | 20.546 | 13.591 |
+| Transaction Cost Drag | 0.2% | 0.1% |
+| Total Transaction Costs | 3.3% | 2.2% |
+| Concentration | 0.095 | 0.140 |
+
+In this backtest, the absolute trend-following strategy outperformed the sector-neutral relative trend-following strategy. The absolute strategy produced a positive cumulative return, positive Sharpe ratio, stronger Sortino ratio, and materially smaller maximum drawdown. The sector-neutral strategy had negative cumulative performance and a deeper drawdown.
 
 In this backtest, the absolute trend-following strategy outperformed the sector-neutral relative trend-following strategy. The absolute strategy produced positive cumulative performance, lower volatility, a smaller maximum drawdown, lower turnover, and a positive Sharpe ratio. The sector-neutral strategy had negative cumulative performance and a deeper drawdown.
 
@@ -228,6 +230,7 @@ The `.env` file is git-ignored and should not be committed.
 ## How to Run
 
 Synthetic smoke test:
+The Databento download step can take 24–48 hours. After the data is downloaded, the rolling, backtest, and report steps run from the saved local files.
 
 ```bash
 python -m src.backtest.run --synthetic

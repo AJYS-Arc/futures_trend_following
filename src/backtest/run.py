@@ -19,14 +19,11 @@ from src.universe import load_universe, sector_map
 
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent.parent / "results"
-ROLLING_PATH = (Path(__file__).resolve().parent.parent
-                / "rolling_data" / "continuous_oi_returns.parquet")
-
-
-def _monthly_weights(weights: pd.DataFrame) -> pd.DataFrame:
-    """Keep the final observed target from each month and carry it forward."""
-    rebalance_dates = weights.groupby(weights.index.to_period("M")).tail(1).index
-    return weights.loc[rebalance_dates].reindex(weights.index).ffill().fillna(0.0)
+ROLLING_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "rolling_data"
+    / "continuous_oi_returns.parquet"
+)
 
 
 def _load_real_inputs(start: str, end: str) -> tuple[pd.DataFrame, pd.Series]:
@@ -34,22 +31,28 @@ def _load_real_inputs(start: str, end: str) -> tuple[pd.DataFrame, pd.Series]:
     rolled = pd.read_parquet(ROLLING_PATH)
     rolled["trade_date"] = pd.to_datetime(rolled["trade_date"])
 
-    rolled = rolled[(rolled["trade_date"] >= pd.Timestamp(start))
-                    & (rolled["trade_date"] <= pd.Timestamp(end))].copy()
+    rolled = rolled[
+        (rolled["trade_date"] >= pd.Timestamp(start))
+        & (rolled["trade_date"] <= pd.Timestamp(end))
+    ].copy()
 
     if rolled.empty:
         raise ValueError("No rolling data remains inside the requested date range.")
 
     returns = build_return_panel(rolled)
 
-    sectors = (rolled[["root", "category"]].dropna().drop_duplicates("root")
-               .set_index("root")["category"].reindex(returns.columns))
+    sectors = (
+        rolled[["root", "category"]]
+        .dropna()
+        .drop_duplicates("root")
+        .set_index("root")["category"]
+        .reindex(returns.columns)
+    )
 
     return returns, sectors
 
 
-def _load_synthetic_inputs(start: str, end: str,
-                           seed: int = 7) -> tuple[pd.DataFrame, pd.Series]:
+def _load_synthetic_inputs(start: str, end: str, seed: int = 7) -> tuple[pd.DataFrame, pd.Series]:
     """Create a reproducible return matrix for smoke tests."""
     sectors = sector_map(load_universe())
     dates = pd.bdate_range(start, end)
@@ -58,8 +61,7 @@ def _load_synthetic_inputs(start: str, end: str,
     market_trends = rng.normal(0.0, 0.00035, len(sectors))
     noise = rng.normal(0.0, 0.01, (len(dates), len(sectors)))
 
-    returns = pd.DataFrame(noise + market_trends, index = dates,
-                           columns = sectors.index)
+    returns = pd.DataFrame(noise + market_trends, index = dates, columns = sectors.index)
 
     return returns, sectors
 
@@ -76,15 +78,23 @@ def run(start: str = "2010-06-06", end: str = "2026-06-30",
     vol = trailing_volatility(returns, vol_window = 126, min_periods = 126)
 
     sector_neutral = sector_neutral_weights(
-        scores = scores, sectors = sectors, vol = vol, returns = returns,
-        rebalance_frequency = "monthly", allocation_method = "erc",
-        target_vol = 0.10
+        scores = scores,
+        sectors = sectors,
+        vol = vol,
+        returns = returns,
+        rebalance_frequency = "monthly",
+        allocation_method = "erc",
+        target_vol = 0.10,
     )
 
     absolute = absolute_weights(
-        scores = scores, sectors = sectors, vol = vol, returns = returns,
-        rebalance_frequency = "monthly", allocation_method = "erc",
-        target_vol = 0.10
+        scores = scores,
+        sectors = sectors,
+        vol = vol,
+        returns = returns,
+        rebalance_frequency = "monthly",
+        allocation_method = "erc",
+        target_vol = 0.10,
     )
 
     results = {
@@ -98,9 +108,7 @@ def run(start: str = "2010-06-06", end: str = "2026-06-30",
         name: result["returns"] for name, result in results.items()
     })
 
-    strategy_returns.to_parquet(
-        RESULTS_DIR / "strategy_returns.parquet"
-    )
+    strategy_returns.to_parquet(RESULTS_DIR / "strategy_returns.parquet")
 
     return {
         "results": results,
@@ -115,17 +123,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
-        "--synthetic", action = "store_true",
-        help = "use generated data instead of the saved rolling output"
+        "--synthetic",
+        action = "store_true",
+        help = "use generated data instead of the saved rolling output",
     )
-    parser.add_argument("--start", default = "2015-01-01")
+    parser.add_argument("--start", default = "2010-06-06")
     parser.add_argument("--end", default = "2026-06-30")
     parser.add_argument("--lookback", type = int, default = 252)
 
     args = parser.parse_args()
 
-    output = run(start = args.start, end = args.end, lookback = args.lookback,
-                 use_synthetic = args.synthetic)
+    output = run(
+        start = args.start,
+        end = args.end,
+        lookback = args.lookback,
+        use_synthetic = args.synthetic,
+    )
 
     print("Backtest complete. Strategies:", list(output["results"]))
     print("Saved returns to results/strategy_returns.parquet")
