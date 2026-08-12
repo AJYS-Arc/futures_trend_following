@@ -13,16 +13,18 @@ Build, backtest, and compare sector-neutral relative trend-following and absolut
 This project compares two systematic trend-following approaches across CME futures markets:
 
 1. **Sector-neutral relative trend-following**
+
    - Rank contracts within each sector by trend strength.
    - Go long the strongest-trending contracts.
    - Go short the weakest-trending contracts.
    - Keep each sector sleeve dollar-neutral.
 
 2. **Absolute trend-following**
-   - Evaluate each contract independently.
+
+   - Evaluate each contract independently within each sector.
    - Go long contracts with positive trend scores.
    - Go short contracts with negative trend scores.
-   - Allow directional exposure when many contracts trend in the same direction.
+   - Allow sector directional exposure when many contracts trend in the same direction.
 
 The main research question is whether relative ranking within sectors or absolute trend direction produces stronger portfolio-level performance after controlling for volatility, turnover, drawdowns, sector exposure, and transaction costs.
 
@@ -79,7 +81,7 @@ The sector-neutral strategy ranks contracts within each sector. It goes long the
 
 ### Absolute Trend-Following
 
-The absolute strategy trades each contract based on the sign of its own trend score. Positive scores receive long positions and negative scores receive short positions. This allows the portfolio to take broader directional exposure when many markets trend in the same direction.
+The absolute strategy trades each contract based on the sign of its own trend score within each sector. Positive scores receive long positions and negative scores receive short positions. This allows the sector portfolios to take broader directional exposure when many markets trend in the same direction.
 
 ### Common Backtest Framework
 
@@ -118,24 +120,22 @@ The project computes:
 
 The latest baseline report produced the following results:
 
-| Metric | Sector-Neutral | Absolute |
-|---|---:|---:|
-| Cumulative Return | -20.3% | 63.8% |
-| Annualized Return | -1.4% | 3.1% |
-| Annualized Volatility | 8.7% | 9.5% |
-| Sharpe Ratio | -0.160 | 0.326 |
-| Sortino Ratio | -0.232 | 0.445 |
-| Max Drawdown | -40.9% | -18.3% |
-| Max Drawdown Duration | 2,894 days | 986 days |
-| Average Turnover | 8.2% | 5.4% |
-| Annualized Turnover | 20.546 | 13.591 |
-| Transaction Cost Drag | 0.2% | 0.1% |
-| Total Transaction Costs | 3.3% | 2.2% |
-| Concentration | 0.095 | 0.140 |
+| Metric                  | Sector-Neutral | Absolute |
+| ----------------------- | -------------: | -------: |
+| Cumulative Return       |         -20.3% |    63.8% |
+| Annualized Return       |          -1.4% |     3.1% |
+| Annualized Volatility   |           8.7% |     9.5% |
+| Sharpe Ratio            |         -0.160 |    0.326 |
+| Sortino Ratio           |         -0.232 |    0.445 |
+| Max Drawdown            |         -40.9% |   -18.3% |
+| Max Drawdown Duration   |     2,894 days | 986 days |
+| Average Turnover        |           8.2% |     5.4% |
+| Annualized Turnover     |         20.546 |   13.591 |
+| Transaction Cost Drag   |           0.2% |     0.1% |
+| Total Transaction Costs |           3.3% |     2.2% |
+| Concentration           |          0.095 |    0.140 |
 
 In this backtest, the absolute trend-following strategy outperformed the sector-neutral relative trend-following strategy. The absolute strategy produced a positive cumulative return, positive Sharpe ratio, stronger Sortino ratio, and materially smaller maximum drawdown. The sector-neutral strategy had negative cumulative performance and a deeper drawdown.
-
-In this backtest, the absolute trend-following strategy outperformed the sector-neutral relative trend-following strategy. The absolute strategy produced positive cumulative performance, lower volatility, a smaller maximum drawdown, lower turnover, and a positive Sharpe ratio. The sector-neutral strategy had negative cumulative performance and a deeper drawdown.
 
 ## Repository Structure
 
@@ -230,13 +230,14 @@ The `.env` file is git-ignored and should not be committed.
 ## How to Run
 
 Synthetic smoke test:
-The Databento download step can take 24–48 hours. After the data is downloaded, the rolling, backtest, and report steps run from the saved local files.
 
 ```bash
 python -m src.backtest.run --synthetic
 ```
 
 Full real-data pipeline:
+
+The Databento download step can take 24–48 hours. After the data is downloaded, the rolling, backtest, and report steps run from the saved local files.
 
 ```bash
 python -m src.data_download.download_functions
@@ -283,7 +284,7 @@ Current validation result:
 Optional compile check:
 
 ```bash
-python -m py_compile src/analysis/plots.py src/analysis/report.py src/data_download/download_functions.py
+python -m py_compile src/backtest/run.py src/analysis/plots.py src/analysis/report.py src/data_download/download_functions.py
 ```
 
 Check for whitespace issues:
@@ -296,6 +297,6 @@ git diff --check
 
 The absolute trend-following strategy performed better than the sector-neutral relative trend-following strategy in the baseline backtest.
 
-The result suggests that allowing directional exposure based on each market's own trend was more effective than forcing relative long-short positioning within each sector for this sample and implementation.
+The result suggests that allowing sector portfolios to take directional exposure based on each market's own trend was more effective than forcing relative long-short positioning within each sector for this sample and implementation.
 
 The main limitations are the use of settlement/open-interest based rolling, simplified transaction costs, and sensitivity to the chosen trend lookback, volatility target, and roll assumptions. Further work could test additional lookbacks, alternative roll rules, contract-level cost assumptions, and strategy-level out-of-sample robustness.
